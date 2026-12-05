@@ -1,4 +1,4 @@
-// FEAutoClicker.cpp - single-file Win32 build of FE Auto Clicker v1.00
+// FEAutoClicker.cpp - single-file Win32 build of FE Auto Clicker v1.02
 //
 // Build (MSVC):   cl /std:c++17 /EHsc /utf-8 /D_CRT_SECURE_NO_WARNINGS FEAutoClicker.cpp ^
 //                    /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib winmm.lib uxtheme.lib
@@ -66,16 +66,16 @@
 namespace dme {
 
     constexpr const wchar_t* APP_NAME = L"FE Auto Clicker";
-    constexpr const wchar_t* APP_VERSION = L"v1.00";
+    constexpr const wchar_t* APP_VERSION = L"v1.02";
 
     enum class Mode { Normal, Loop, Hold };
-    enum class Action { Left, Right, Key };
+    enum class Action { Left, Right, Middle, Key };
     enum class StopReason { User, Timer, Error, Count };
     enum class Joke { Letter, Minus, Zero, ZeroDelay, ZeroCps };
 
     // These strings are also what config.json stores, so old Python configs still load.
     constexpr const wchar_t* MODE_NAMES[3] = { L"Normal Click", L"Loop Macro Mode", L"Hold Mode" };
-    constexpr const wchar_t* ACTION_NAMES[3] = { L"Left Click", L"Right Click", L"Keyboard Key" };
+    constexpr const wchar_t* ACTION_NAMES[4] = { L"Left Click", L"Right Click", L"Middle Click", L"Keyboard Key" };
     constexpr const wchar_t* POLLING_NAMES[5] = {
         L"1 \u00b7 Lowest CPU", L"2 \u00b7 Light", L"3 \u00b7 Balanced", L"4 \u00b7 High", L"5 \u00b7 Max" };
 
@@ -249,8 +249,11 @@ namespace dme {
     }
 
     DWORD mouseFlag(Action a, bool up) {
-        return a == Action::Left ? (up ? MOUSEEVENTF_LEFTUP : MOUSEEVENTF_LEFTDOWN)
-            : (up ? MOUSEEVENTF_RIGHTUP : MOUSEEVENTF_RIGHTDOWN);
+        switch (a) {
+        case Action::Right:  return up ? MOUSEEVENTF_RIGHTUP : MOUSEEVENTF_RIGHTDOWN;
+        case Action::Middle: return up ? MOUSEEVENTF_MIDDLEUP : MOUSEEVENTF_MIDDLEDOWN;
+        default:             return up ? MOUSEEVENTF_LEFTUP : MOUSEEVENTF_LEFTDOWN;
+        }
     }
 
     // Sends all inputs in one atomic SendInput call.
@@ -902,7 +905,7 @@ namespace {
         return s;
     }
 
-    template <class E> E comboSel(HWND h) { return (E)std::clamp((int)SendMessageW(h, CB_GETCURSEL, 0, 0), 0, 2); }
+    template <class E> E comboSel(HWND h) { return (E)std::clamp((int)SendMessageW(h, CB_GETCURSEL, 0, 0), 0, 3); }
     Mode curMode() { return comboSel<Mode>(g.modeCombo); }
     Action curAction() { return comboSel<Action>(g.actionCombo); }
     int pollLevel() { return std::clamp((int)SendMessageW(g.slider, SLM_GETPOS, 0, 0), 1, 5); }
@@ -1705,7 +1708,7 @@ namespace {
         L"fields with a single Clicks Per Second value. If the delay is all zeros (or CPS is 0), the "
         L"autoclicker won't start.\n\n"
         L"CLICK OPTIONS\n"
-        L"Action picks what gets pressed: Left Click, Right Click, or a Keyboard Key. For Keyboard Key, click "
+        L"Action picks what gets pressed: Left Click, Right Click, Middle Click, or a Keyboard Key. For Keyboard Key, click "
         L"the Key box, then press the key you want to use (like space, f5, a, up); Escape cancels. Keys the app "
         L"can't send are rejected.\n\n"
         L"X/Y are the screen coordinates clicks are sent to. Leave both at 0 to click wherever your cursor "
@@ -2087,14 +2090,6 @@ namespace {
 }  // namespace
 
 int WINAPI WinMain(_In_ HINSTANCE inst, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int) {
-    // Only one copy at a time: two instances would both install hooks and fight over the hotkey.
-    HANDLE single = CreateMutexW(nullptr, TRUE, L"Local\\FEAutoClicker_SingleInstance");
-    if (single && GetLastError() == ERROR_ALREADY_EXISTS) {
-        MessageBoxW(nullptr, L"FE Auto Clicker is already running.", dme::APP_NAME, MB_OK | MB_ICONINFORMATION);
-        CloseHandle(single);
-        return 0;
-    }
-
     enableDpiAwareness();
     timeBeginPeriod(1);  // 1ms timer resolution for accurate click timing
     g.inst = inst;
@@ -2138,6 +2133,5 @@ int WINAPI WinMain(_In_ HINSTANCE inst, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int
         DispatchMessageW(&msg);
     }
     timeEndPeriod(1);
-    if (single) CloseHandle(single);
     return (int)msg.wParam;
 }
