@@ -34,7 +34,7 @@ Click the **?** button in the app for a full explanation of every option.
 ## Requirements
 
 - Windows 10 or 11 (64-bit recommended)
-- Not available for macOS or Linux
+- Not available for macOS or Linux (may be later)
 
 ## Building from source
 
