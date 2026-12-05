@@ -3,7 +3,8 @@
 A lightweight, single-file native Windows auto clicker written in C++ with the Win32 API. No installer, no runtime, no dependencies.
 
 
-<img width="509" height="433" alt="resim" src="https://github.com/user-attachments/assets/1ff177c5-051d-4eb7-a3fe-7544b3f4b43a" />
+<img width="510" height="444" alt="resim" src="https://github.com/user-attachments/assets/8fea2171-500e-4448-90ea-7abd68855a9b" />
+
 
 
 ## Features
